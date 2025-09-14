@@ -20,4 +20,72 @@ public class Principal {
         funcionarios.add(new Funcionario("Heloísa", LocalDate.of(2003, 5, 24), new BigDecimal("1606.85"), "Eletricista"));
         funcionarios.add(new Funcionario("Helena", LocalDate.of(1996, 9, 2), new BigDecimal("2799.93"), "Gerente"));
 
+        funcionarios.removeIf(f -> f.getNome().equals("João"));
+
+        System.out.println("Funcionários:");
+        for (Funcionario f : funcionarios) {
+            System.out.println(formatFuncionario(f, dtf));
+        }
+
+        for (Funcionario f : funcionarios) {
+            f.setSalario(f.getSalario().multiply(new BigDecimal("1.10")));
+        }
+
+        Map<String, List<Funcionario>> porFuncao = funcionarios.stream()
+            .collect(Collectors.groupingBy(Funcionario::getFuncao));
+
+        System.out.println("\nFuncionários agrupados por função:");
+        for (String funcao : porFuncao.keySet()) {
+            System.out.println("Função: " + funcao);
+            for (Funcionario f : porFuncao.get(funcao)) {
+                System.out.println(formatFuncionario(f, dtf));
+            }
+        }
+
+        System.out.println("\nFuncionários aniversariantes dos meses 10 e 12:");
+        for (Funcionario f : funcionarios) {
+            int mes = f.getDataNascimento().getMonthValue();
+            if (mes == 10 || mes == 12) {
+                System.out.println(formatFuncionario(f, dtf));
+            }
+        }
+
+        Funcionario maisVelho = funcionarios.stream()
+            .min(Comparator.comparing(Funcionario::getDataNascimento))
+            .orElse(null);
+        if (maisVelho != null) {
+            int idade = LocalDate.now().getYear() - maisVelho.getDataNascimento().getYear();
+            System.out.println("\nFuncionário com maior idade: " + maisVelho.getNome() + ", " + idade + " anos");
+        }
+
+        System.out.println("\nFuncionários em ordem alfabética:");
+        funcionarios.stream()
+            .sorted(Comparator.comparing(Funcionario::getNome))
+            .forEach(f -> System.out.println(formatFuncionario(f, dtf)));
+
+        BigDecimal totalSalarios = funcionarios.stream()
+            .map(Funcionario::getSalario)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        System.out.println("\nTotal dos salários: " + formatMoney(totalSalarios));
+
+        BigDecimal salarioMinimo = new BigDecimal("1212.00");
+        System.out.println("\nSalários mínimos por funcionário:");
+        for (Funcionario f : funcionarios) {
+            BigDecimal qtd = f.getSalario().divide(salarioMinimo, 2, BigDecimal.ROUND_HALF_UP);
+            System.out.println(f.getNome() + ": " + qtd);
+        }
+    }
+
+    private static String formatFuncionario(Funcionario f, DateTimeFormatter dtf) {
+        return String.format("Nome: %s, Data Nasc: %s, Salário: %s, Função: %s",
+            f.getNome(),
+            f.getDataNascimento().format(dtf),
+            formatMoney(f.getSalario()),
+            f.getFuncao()
+        );
+    }
+
+    private static String formatMoney(BigDecimal valor) {
+        return String.format("%,.2f", valor).replace(',', 'X').replace('.', ',').replace('X', '.');
+    }
 }
